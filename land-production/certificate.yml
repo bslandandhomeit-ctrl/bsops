@@ -1,0 +1,38 @@
+---
+ 
+- hosts: web_servers
+  become: true
+  pre_tasks:
+
+  - name: Update repository index
+    tags: always
+    apt:
+      update_cache: yes
+    changed_when: false
+
+  - name: Install necessary packages
+    tags: always
+    apt:
+      name:
+      - certbot
+      - python3-certbot-nginx
+      - python3-certbot-dns-digitalocean
+      state: present
+
+  - name: Add DigitalOcean API key
+    tags: always
+    shell: |
+      sudo sh -c "echo 'dns_digitalocean_token = {{ digitalocean_api_token }}' > /etc/letsencrypt/digitalocean.ini"
+      sudo chmod 600 /etc/letsencrypt/digitalocean.ini
+      sudo chown root:root /etc/letsencrypt/digitalocean.ini
+
+  - name: Issue letsencrypt certificate for tms.eastlandandhome.com
+    tags: tms.eastlandandhome.com
+    shell: |
+      sudo certbot certonly --dns-digitalocean --dns-digitalocean-credentials /etc/letsencrypt/digitalocean.ini -d tms.eastlandandhome.com --non-interactive --agree-tos --email {{ admin_email }} --expand 
+
+  - name: Reload Nginx
+    tags: always
+    service:
+      name: nginx
+      state: reloaded

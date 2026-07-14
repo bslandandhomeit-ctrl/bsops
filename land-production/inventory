@@ -1,0 +1,5 @@
+[db_servers]
+10.3.0.50
+
+[web_servers]
+10.3.0.51

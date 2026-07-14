@@ -1,0 +1,43 @@
+---
+ 
+- hosts: db_servers
+  become: true
+  pre_tasks:
+
+  - name: Update repository index
+    tags: always
+    apt:
+      update_cache: yes
+    changed_when: false
+
+  - name: Install necessary packages
+    tags: always
+    apt:
+      name:
+      - build-essential
+      - curl
+      - gnupg
+      - ca-certificates
+      - zip
+      - unzip
+      - net-tools
+      - wget
+      - tar
+      state: present
+
+  - name: Allow port 5432 via UFW
+    tags: always
+    ansible.builtin.shell: ufw allow 5432/tcp
+
+  - name: Restart UFW service
+    tags: always
+    ansible.builtin.service:
+      name: ufw
+      state: restarted
+
+- hosts: db_servers
+  become: true
+  roles:
+    - postgresql
+    - postgis
+

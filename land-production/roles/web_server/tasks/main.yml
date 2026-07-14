@@ -1,0 +1,171 @@
+- name: Add or update open file limits (soft) in limits.conf for {{ app_user }}
+  tags: web_server
+  lineinfile:
+    path: /etc/security/limits.conf
+    regexp: '^{{ app_user }}    soft    nofile'   # Regexp to match existing lines (optional)
+    line: '{{ app_user }}    soft    nofile    10000'
+
+- name: Add or update open file (hard) limits in limits.conf for {{ app_user }}
+  tags: web_server
+  lineinfile:
+    path: /etc/security/limits.conf
+    regexp: '^{{ app_user }}    hard    nofile'   # Regexp to match existing lines (optional)
+    line: '{{ app_user }}    hard    nofile    10000'
+
+- name: Install Nginx
+  tags: web_server,nginx
+  apt:
+    name: "{{ nginx_package_name }}"
+    state: latest
+
+- name: Start and enabled Nginx service
+  tags: web_server,nginx
+  service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: yes
+
+- name: Copy nginx.conf
+  tags: web_server,nginx
+  template:
+    src: nginx/nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart_nginx
+
+- name: Copy nginx bsland site config
+  tags: web_server,nginx
+  template:
+    src: nginx/site_default.j2
+    dest: /etc/nginx/sites-available/bsland
+    owner: root
+    group: root
+    mode: 0644
+
+- name: Create bsland symlink for Nginx site
+  tags: web_server,nginx
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/bsland
+    dest: /etc/nginx/sites-enabled/bsland
+    state: link
+    force: yes
+  notify: restart_nginx
+
+- name: Add Ondřej PHP PPA
+  apt_repository:
+    repo: ppa:ondrej/php
+    state: present
+    update_cache: yes
+
+- name: Install PHP
+  tags: web_server,php
+  apt:
+    name: "{{ item }}"
+    state: present
+  loop: 
+    - php-pear
+    - php{{ php_version }}
+    - php{{ php_version }}-cli 
+    - php{{ php_version }}-dev
+    - php{{ php_version }}-fpm  
+    - php{{ php_version }}-pgsql
+    - php{{ php_version }}-xml
+    - php{{ php_version }}-mbstring
+    - php{{ php_version }}-zip
+    - php{{ php_version }}-curl
+    - php{{ php_version }}-gd
+    - php{{ php_version }}-imagick
+    - php{{ php_version }}-imap
+    - php{{ php_version }}-bcmath
+    - php{{ php_version }}-soap
+    - php{{ php_version }}-intl
+    - php{{ php_version }}-readline
+    - php{{ php_version }}-ldap
+    - php{{ php_version }}-msgpack
+    - php{{ php_version }}-igbinary
+    - php{{ php_version }}-redis
+    - php{{ php_version }}-memcached
+    - php{{ php_version }}-pcov
+
+- name: Set PHP {{ php_version }} as the default PHP version
+  tags: web_server,php
+  command: update-alternatives --set php /usr/bin/php{{ php_version }}
+
+- name: Start and enable php-fpm service
+  tags: web_server,php,php-fpm
+  service:
+    name: "php{{ php_version }}-fpm"
+    state: started
+    enabled: yes
+
+- name: Copy www.conf for PHP-FPM
+  tags: web_server,php,php-fpm
+  copy:
+    src: php-fpm/www.conf
+    dest: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart_php-fpm
+
+- name: Download Composer installer script
+  tags: web_server,php,php_composer
+  get_url:
+    url: https://getcomposer.org/installer
+    dest: /tmp/composer-setup.php
+    mode: '0755'
+
+- name: Run Composer installer script
+  tags: web_server,php,php_composer
+  command: php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
+
+- name: Remove Composer installer script
+  tags: web_server,php,php_composer
+  file:
+    path: /tmp/composer-setup.php
+    state: absent
+
+- name: Import NodeSource GPG key
+  tags: web_server,nodejs
+  apt_key:
+    url: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+    state: present
+
+- name: Add NodeSource repository
+  tags: web_server,nodejs
+  apt_repository:
+    repo: "deb https://deb.nodesource.com/node_22.x nodistro main"
+    state: present
+    update_cache: yes
+
+- name: Install Node.js
+  tags: web_server,nodejs
+  apt:
+    name: nodejs
+    state: latest
+    update_cache: yes
+
+- name: Supervisor configuration initial
+  tags: web_server,supervisor
+  template:
+    src: supervisor/init.conf.j2
+    dest: /etc/supervisor/conf.d/init.conf
+  notify: restart_supervisor
+
+- name: Supervisor configuration for queue worker
+  tags: web_server,supervisor
+  template:
+    src: supervisor/queue.conf.j2
+    dest: /etc/supervisor/conf.d/queue.conf
+  notify: restart_supervisor
+
+- name: Create Laravel scheduler cronjob
+  tags: web_server,task_scheduler
+  template:
+    src: crontab/laravel_scheduler.j2
+    dest: /etc/cron.d/laravel_scheduler
+    owner: root
+    group: root
+    mode: 0644

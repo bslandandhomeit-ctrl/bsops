@@ -1,0 +1,96 @@
+- name: Install essential build tools and PostgreSQL development libraries
+  tags: db,postgis
+  apt:
+    name:
+    - software-properties-common
+    - postgresql-server-dev-all
+    - libgeos-dev
+    - libproj-dev
+    - libgdal-dev
+    - libxml2-dev
+    - libxml2-utils
+    - libjson-c-dev
+    - xsltproc
+    - docbook-xsl
+    - docbook-mathml
+    - libprotobuf-c-dev
+    - autoconf
+    - automake
+    - libtool
+    - make
+    - codespell
+    - gettext
+    - imagemagick
+    - dblatex
+    - docbook-xsl
+    - dbtoepub
+    state: present
+    update_cache: yes
+
+- name: Add the UbuntuGIS PPA (ubuntugis/ppa)
+  tags: db,postgis
+  apt_repository:
+    repo: 'ppa:ubuntugis/ppa'
+    state: present
+
+- name: Install the GEOS 
+  tags: db,postgis
+  apt:
+    name:
+    - geos
+    state: present
+
+# - name: Ensure pip is installed 
+#   tags: db,postgis
+#   package:
+#     name: python3-pip
+#     state: present
+#
+# - name: Install codespell using pip
+#   tags: db,postgis
+#   pip:
+#     name: codespell
+#     state: present
+#     executable: pip3
+
+- name: Download PostGIS source archive
+  tags: db,postgis
+  get_url:
+    url: "https://download.osgeo.org/postgis/source/postgis-{{ postgis_version }}.tar.gz"
+    dest: "/tmp/postgis-{{ postgis_version }}.tar.gz"
+    mode: '0644'
+
+- name: Extract PostGIS source
+  tags: db,postgis
+  unarchive:
+    src: "/tmp/postgis-{{ postgis_version }}.tar.gz"
+    dest: "/tmp"
+    remote_src: yes
+    creates: "/tmp/postgis-{{ postgis_version }}/configure"
+
+- name: Run ./configure to set up the build
+  tags: db,postgis
+  shell:
+  #   cmd: "./configure --with-pgconfig=/usr/bin/pg_config"
+    cmd: "./configure --with-pgconfig=/usr/bin/pg_config  --with-geosconfig=/usr/bin/geos-config --with-projdir=/usr --with-raster --with-sfcgal=/usr --with-topology"
+  args:
+    chdir: "/tmp/postgis-{{ postgis_version }}"
+    creates: "/tmp/postgis-{{ postgis_version }}/config.status"
+
+- name: Compile PostGIS
+  tags: db,postgis
+  make:
+    chdir: "/tmp/postgis-{{ postgis_version }}"
+    target: all
+
+- name: Install PostGIS 
+  tags: db,postgis
+  make:
+    chdir: "/tmp/postgis-{{ postgis_version }}"
+    target: install
+
+- name: Restart PostgreSQL service to apply changes
+  tags: db,postgis
+  systemd:
+    name: postgresql
+    state: restarted

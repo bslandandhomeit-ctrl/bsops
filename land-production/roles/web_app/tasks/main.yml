@@ -1,0 +1,87 @@
+- name: Clone application from the repository
+  become: false
+  tags: web_app
+  git:
+    repo: git@gitlab.com:boreypp/bs-land.git
+    dest: "{{ project_root }}"
+    key_file: /home/{{ app_user }}/.ssh/id_ed25519
+    version: main
+    force: yes
+
+- name: Run composer install
+  become: false
+  tags: web_app
+  command: composer install --optimize-autoloader --no-interaction
+  args:
+    chdir: "{{ project_root }}"
+  environment:
+    COMPOSER_HOME: "~/.composer"
+    
+- name: Copy .env file
+  become: false
+  tags: web_app
+  copy:
+    src: web_app.env
+    dest: "{{ project_root }}/.env"
+
+- name: Run database migrations
+  become: false
+  tags: web_app
+  command: php artisan migrate --force
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Storage link
+  become: false
+  tags: web_app
+  command: php artisan storage:link
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Install node dependencies
+  become: false
+  tags: web_app
+  command: npm install
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Compile frontend assets
+  become: false
+  tags: web_app
+  command: npm run build 
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Clear config
+  become: false
+  tags: web_app,caching
+  command: php artisan config:clear
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Cache config
+  become: false
+  tags: web_app,caching
+  command: php artisan config:cache
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Clear route
+  become: false
+  tags: web_app,caching
+  command: php artisan route:clear
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Cache route
+  become: false
+  tags: web_app,caching
+  command: php artisan route:cache
+  args:
+    chdir: "{{ project_root }}"
+
+- name: Restart Supervisor
+  tags: web_app
+  service:
+    name: supervisor
+    state: restarted

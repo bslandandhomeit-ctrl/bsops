@@ -1,0 +1,58 @@
+- name: Install necessary packages
+  tags: db,postgresql
+  apt:
+    name:
+    - postgresql-common
+    state: present
+
+
+- name: Import PostgreSQL APT repository key and add to sources list
+  tags: db,postgresql
+  shell: |
+    sudo install -d /usr/share/postgresql-common/pgdg
+    sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    sudo sh -c 'echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt {{ ansible_distribution_release }}-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+
+- name: Update repository index
+  tags: db,postgresql
+  apt:
+    update_cache: yes
+
+- name: Install PostgreSQL {{ postgresql_version }}
+  tags: db,postgresql
+  apt:
+    name: "postgresql-{{ postgresql_version }}"
+    state: present
+
+- name: Ensure PostgreSQL service is enabled and running
+  tags: db,postgresql
+  systemd:
+    name: postgresql
+    enabled: yes
+    state: started
+
+- name: Set password for the postgres user
+  tags: db,postgresql
+  shell: |
+    sudo -u postgres psql -c "ALTER USER postgres PASSWORD '{{ postgresql_password }}';"
+
+- name: Allow PostgreSQL to listen on all interfaces
+  tags: db,postgresql
+  lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/postgresql.conf"
+    regexp: '^#listen_addresses ='
+    line: "listen_addresses = '*'"
+    state: present
+
+- name: Allow all hosts to connect to PostgreSQL
+  tags: db,postgresql
+  lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    line: "host    all             all             0.0.0.0/0               md5"
+    state: present
+
+- name: Restart PostgreSQL service to apply changes
+  tags: db,postgresql
+  systemd:
+    name: postgresql
+    state: restarted

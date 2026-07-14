@@ -1,0 +1,86 @@
+---
+
+- hosts: all
+  user: "{{ admin_user }}"
+  become: yes
+  pre_tasks:
+
+  - name: Install updates
+    tags: always
+    apt:
+      upgrade: dist
+      update_cache: yes
+
+- hosts: db_servers
+  user: "{{ admin_user }}"
+  become: yes
+  tasks:
+
+  - name: Add sudoer_{{ admin_user }}
+    tags: always
+    copy:
+      src: sudoer_{{ admin_user }}
+      dest: /etc/sudoers.d/{{ admin_user }}
+      owner: root
+      group: root
+      mode: 0440
+
+- hosts: web_servers
+  user: "{{ admin_user }}"
+  become: yes
+  tasks:
+
+  - name: Create {{ app_user }} group
+    tags: web_server
+    group:
+      name: "{{ app_user }}"
+      state: present
+
+  - name: Create {{ app_user }} user
+    tags: web_server
+    user:
+      name: "{{ app_user }}"
+      group: "{{ app_user }}"
+      shell: /bin/bash
+
+  - name: Add sudoer_{{ app_user }}
+    tags: always
+    copy:
+      src: sudoer_{{ app_user }}
+      dest: /etc/sudoers.d/{{ app_user }}
+      owner: root
+      group: root
+      mode: 0440
+
+  - name: Ensure ~/.ssh directory exists for {{ app_user }}
+    tags: always
+    file:
+      path: /home/{{ app_user }}/.ssh
+      state: directory
+      mode: 0700
+      owner: "{{ app_user }}"
+      group: "{{ app_user }}"
+
+  - name: Add SSH private key for {{ app_user }}
+    tags: always
+    copy:
+      src: /Users/bonnak/.ssh/id_ed25519
+      dest: /home/{{ app_user }}/.ssh/id_ed25519
+      owner: "{{ app_user }}"
+      group: "{{ app_user }}"
+      mode: 0600
+
+  - name: Add SSH pub key to the authorized key file for remote
+    tags: always
+    authorized_key:
+      user: "{{ app_user }}"
+      key: "{{ authorized_key }}"
+
+  - name: SSH config for {{ app_user }}
+    tags: always
+    copy:
+      src: ssh_config
+      dest: /home/{{ app_user }}/.ssh/config
+      owner: "{{ app_user }}"
+      group: "{{ app_user }}"
+      mode: 0600

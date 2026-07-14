@@ -1,0 +1,50 @@
+---
+ 
+- hosts: web_servers
+  become: true
+  pre_tasks:
+
+  - name: Update repository index
+    tags: always
+    apt:
+      update_cache: yes
+    changed_when: false
+
+  - name: Install necessary packages
+    tags: always
+    apt:
+      name:
+      - curl
+      - gnupg
+      - ca-certificates
+      - git
+      - zip
+      - unzip
+      - supervisor
+      - redis-tools
+      - net-tools
+      - certbot
+      - python3-certbot-nginx
+      - python3-certbot-dns-linode
+
+      state: present
+
+  - name: Allow port 80 via UFW
+    tags: always
+    ansible.builtin.shell: ufw allow 80/tcp
+
+  - name: Allow port 443 via UFW
+    tags: always
+    ansible.builtin.shell: ufw allow 443/tcp
+
+  - name: Restart UFW service
+    tags: always
+    ansible.builtin.service:
+      name: ufw
+      state: restarted
+
+- hosts: web_servers
+  become: true
+  roles:
+    - web_server
+    - web_app

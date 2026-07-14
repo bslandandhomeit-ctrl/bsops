@@ -1,0 +1,14 @@
+- name: restart_nginx
+  service:
+    name: "{{ nginx_service }}"
+    state: restarted
+
+- name: restart_php-fpm
+  service:
+    name: "php{{ php_version }}-fpm"
+    state: restarted
+
+- name: restart_supervisor
+  service:
+    name: supervisor
+    state: restarted
