@@ -6,7 +6,7 @@
 # Generate SSH key
 
 ```ssh
-sh-keygen -t ed25519 -f ~/.ssh/bs_ed25519 -C "itadmin"
+ssh-keygen -t ed25519 -f ~/.ssh/bs_ed25519 -C "itadmin"
 ```
 
 # Bootstap servers provision
