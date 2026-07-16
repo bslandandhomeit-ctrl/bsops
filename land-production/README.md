@@ -2,6 +2,7 @@
 
 * [Python](https://docs.astral.sh/uv/getting-started/installation)
 * [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html)
+* [WSL] For window user
 
 # Generate SSH key
 
