@@ -39,7 +39,7 @@ ansible-playbook --tags=web_server site.yml --vault-pass-file=~/.bsland_vault
 ansible-playbook --tags=web_app site.yml --vault-pass-file=~/.bsland_vault
 ```
 
-# Encrypt/Decrypt sensitive files
+# Encrypt/Decrypt/Edit sensitive files
 
 ```bash
 -- Encrypt
@@ -53,3 +53,7 @@ ansible-vault decrypt group_vars/*  --vault-pass-file=~/.bsland_vault
 ansible-vault decrypt roles/web_app/files/web_app.env --vault-pass-file=~/.bsland_vault
 ```
 
+```bash
+-- Edit 
+ansible-vault edit roles/web_app/files/web_app.env --vault-pass-file=~/.bsland_vault
+```
