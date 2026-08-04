@@ -18,7 +18,7 @@ touch ~/.bsland_vault
 chmod 600 ~/.bsland_vault
 
 # Copy vault password into the file
-export BSLAND_VAULT_PASS=<valt_pass>
+export BSLAND_VAULT_PASS="change_valt_pass_here"
 echo "$BSLAND_VAULT_PASS" > ~/.bsland_vault 
 ```
 
