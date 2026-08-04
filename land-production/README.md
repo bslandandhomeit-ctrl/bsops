@@ -15,8 +15,11 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C "your_name"
 ```bash
 # Create vault pass file
 touch ~/.bsland_vault
+chmod 600 ~/.bsland_vault
 
 # Copy vault password into the file
+export BSLAND_VAULT_PASS=<valt_pass>
+echo "$BSLAND_VAULT_PASS" > ~/.bsland_vault 
 ```
 
 # Bootstap servers provision
