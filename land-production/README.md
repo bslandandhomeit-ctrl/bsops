@@ -6,8 +6,17 @@
 
 # Generate SSH key If don't have one
 
-```ssh
+```bash
 ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C "your_name"
+```
+
+# Save Vault password
+
+```bash
+# Create vault pass file
+touch ~/.bsland_vault
+
+# Copy vault password into the file
 ```
 
 # Bootstap servers provision
