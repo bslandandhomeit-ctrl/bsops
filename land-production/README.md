@@ -4,10 +4,10 @@
 * [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html)
 * [WSL] For window user
 
-# Generate SSH key
+# Generate SSH key If don't have one
 
 ```ssh
-ssh-keygen -t ed25519 -f ~/.ssh/bs_ed25519 -C "itadmin"
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -C "your_name"
 ```
 
 # Bootstap servers provision
