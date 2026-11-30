@@ -103,12 +103,31 @@
 - name: Copy www.conf for PHP-FPM
   tags: web_server,php,php-fpm
   copy:
-    src: php-fpm/www.conf
+    src: php/php-fpm/www.conf
     dest: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
     owner: root
     group: root
     mode: 0644
   notify: restart_php-fpm
+
+- name: Copy 999-override.ini for PHP-FPM
+  tags: web_server,php,php-fpm,gooooo
+  copy:
+    src: php/999-override.ini
+    dest: "/etc/php/{{ php_version }}/fpm/conf.d/999-override.ini"
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart_php-fpm
+
+- name: Copy 999-override.ini for PHP-CLI
+  tags: web_server,php,gooooo
+  copy:
+    src: php/999-override.ini
+    dest: "/etc/php/{{ php_version }}/cli/conf.d/999-override.ini"
+    owner: root
+    group: root
+    mode: 0644
 
 - name: Download Composer installer script
   tags: web_server,php,php_composer
