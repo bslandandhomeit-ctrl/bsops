@@ -73,7 +73,7 @@ ansible-vault edit roles/web_app/files/web_app.env --vault-pass-file=~/.bsland_v
 
 # Code hosting and automatic deploys (GitHub)
 
-* App code: `git@github.com:ramonoemedu/bs-land.git` (`main` = production, `uat` = development)
+* App code: `git@github.com:bslandandhomeit-ctrl/bs-land.git` (`main` = production, `uat` = development)
 * The web server pulls the app using its own read-only GitHub deploy key.
   Set it up once (prints a public key to paste into bs-land > Settings > Deploy keys):
 
