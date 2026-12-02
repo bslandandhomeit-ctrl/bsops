@@ -1,0 +1,41 @@
+---
+# One-time setup so the web server can pull bs-land from GitHub.
+#
+#   ansible-playbook github_deploy_key.yml --vault-pass-file=~/.bsland_vault
+#
+# It creates a NEW key pair on the web server that is used only for GitHub,
+# trusts GitHub's published host key, and prints the public key. Add that
+# public key to the GitHub repo: bs-land > Settings > Deploy keys > Add deploy key
+# (leave "Allow write access" unticked).
+#
+# It does not remove the vendor's existing key or GitLab access.
+- hosts: web_servers
+  become: true
+  tasks:
+
+  - name: Create a GitHub-only deploy key for {{ app_user }}
+    community.crypto.openssh_keypair:
+      path: /home/{{ app_user }}/.ssh/id_ed25519_bsland_github
+      type: ed25519
+      comment: "bs-land deploy key ({{ inventory_hostname }})"
+      owner: "{{ app_user }}"
+      group: "{{ app_user }}"
+      mode: "0600"
+    register: github_deploy_key
+
+  - name: Trust github.com's SSH host key
+    known_hosts:
+      path: /home/{{ app_user }}/.ssh/known_hosts
+      name: github.com
+      key: "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+
+  - name: Fix known_hosts ownership
+    file:
+      path: /home/{{ app_user }}/.ssh/known_hosts
+      owner: "{{ app_user }}"
+      group: "{{ app_user }}"
+      mode: "0644"
+
+  - name: Show the public key to add on GitHub
+    debug:
+      msg: "{{ github_deploy_key.public_key }} {{ github_deploy_key.comment }}"

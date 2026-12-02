@@ -2,10 +2,10 @@
   become: false
   tags: web_app
   git:
-    repo: git@gitlab.com:boreypp/bs-land.git
+    repo: "{{ app_repo_url }}"
     dest: "{{ project_root }}"
-    key_file: /home/{{ app_user }}/.ssh/id_ed25519
-    version: main
+    key_file: "{{ app_repo_key_file }}"
+    version: "{{ app_repo_version }}"
     force: yes
 
 - name: Run composer install

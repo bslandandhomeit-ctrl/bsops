@@ -61,6 +61,10 @@
       owner: "{{ app_user }}"
       group: "{{ app_user }}"
 
+  # HANDOVER TODO: this copies a vendor developer's personal private key onto
+  # the server (used to pull from the vendor's GitLab). Once the vendor stops
+  # deploying, delete this task, remove /home/itadmin/.ssh/id_ed25519 from the
+  # server, and rely on the GitHub deploy key (github_deploy_key.yml) instead.
   - name: Add SSH private key for {{ app_user }}
     tags: always
     copy:
@@ -85,6 +89,7 @@
       group: "{{ app_user }}"
       mode: 0600
 
+  # HANDOVER TODO: remove once the vendor no longer needs server access.
   - name: Add SSH public key for Noch
     tags: always
     authorized_key:

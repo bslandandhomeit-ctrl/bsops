@@ -70,3 +70,28 @@ ansible-vault decrypt roles/web_app/files/web_app.env --vault-pass-file=~/.bslan
 -- Edit 
 ansible-vault edit roles/web_app/files/web_app.env --vault-pass-file=~/.bsland_vault
 ```
+
+# Code hosting and automatic deploys (GitHub)
+
+* App code: `git@github.com:ramonoemedu/bs-land.git` (`main` = production, `uat` = development)
+* The web server pulls the app using its own read-only GitHub deploy key.
+  Set it up once (prints a public key to paste into bs-land > Settings > Deploy keys):
+
+```bash
+ansible-playbook github_deploy_key.yml --vault-pass-file=~/.bsland_vault
+```
+
+* Deploys run from GitHub Actions (`bs-land/.github/workflows/deploy.yml`) on a
+  self-hosted runner inside the network, because 10.3.0.51 has no public address.
+  The runner computer needs: Ansible + the `community.crypto` collection, and SSH
+  access as `itadmin` to the servers with `~/.ssh/id_ed25519` (see ansible.cfg).
+  Install the runner from bs-land > Settings > Actions > Runners > New self-hosted
+  runner, and give it the label `bsland-prod`.
+
+* To deploy manually from the vendor's GitLab instead (during handover):
+
+```bash
+ansible-playbook --tags=web_app site.yml --vault-pass-file=~/.bsland_vault \
+  -e app_repo_url=git@gitlab.com:boreypp/bs-land.git \
+  -e app_repo_key_file=/home/itadmin/.ssh/id_ed25519
+```

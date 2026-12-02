@@ -1,0 +1,13 @@
+---
+# Where the web server pulls the bs-land code from.
+#
+# Default: Ramon's GitHub repo, using the read-only deploy key created by
+# github_deploy_key.yml (run that once and add the printed key to GitHub first).
+#
+# HANDOVER NOTE: while the vendor is still deploying from their GitLab copy,
+# they can keep doing so by passing:
+#   -e app_repo_url=git@gitlab.com:boreypp/bs-land.git -e app_repo_key_file=/home/itadmin/.ssh/id_ed25519
+app_repo_url: git@github.com:ramonoemedu/bs-land.git
+app_repo_key_file: "/home/{{ app_user }}/.ssh/id_ed25519_bsland_github"
+# Branch, tag or commit to deploy. CI passes the exact commit it tested.
+app_repo_version: main
